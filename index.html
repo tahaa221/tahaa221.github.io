@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>اودي اثر | تصوير</title>
-  <meta name="description" content="اودي اثر — أعمال تصوير فوتوغرافي وفيديو. للحجز: 07817778575" />
+  <meta name="description" content="اودي اثر — تصوير برامج ولقاءات، أعراس، ومحتوى سوشيال ميديا. للحجز: 07817778575" />
+  <meta name="theme-color" content="#0b0b0b" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
@@ -12,67 +13,85 @@
 </head>
 <body>
 
-  <header class="nav">
-    <a href="#top" class="logo">اودي اثر</a>
+  <header class="nav" id="nav">
+    <a href="#top" class="logo">اودي <span>اثر</span></a>
     <nav>
-      <a href="#works">أعمالي</a>
+      <a href="#services">الخدمات</a>
+      <a href="#works">الأعمال</a>
       <a href="#about">عني</a>
-      <a href="#contact">تواصل</a>
+      <a href="#contact" class="nav-cta">احجز</a>
     </nav>
   </header>
 
   <section class="hero" id="top">
-    <div class="hero-bg" id="heroBg"></div>
+    <div class="slides" id="slides"></div>
+    <div class="hero-shade"></div>
     <div class="hero-content">
-      <p class="kicker">تصوير فوتوغرافي · فيديو</p>
+      <p class="kicker">تصوير فوتوغرافي · فيديو · إنتاج</p>
       <h1>اودي اثر</h1>
       <p class="tagline">كل لقطة تترك أثر</p>
       <div class="hero-actions">
-        <a href="#works" class="btn">شوف أعمالي</a>
-        <a href="tel:07817778575" class="btn btn-ghost" dir="ltr">0781 777 8575</a>
+        <a href="#works" class="btn">شوف الأعمال</a>
+        <a href="https://wa.me/9647817778575" target="_blank" rel="noopener" class="btn btn-ghost">احجز موعدك</a>
       </div>
     </div>
+    <div class="hero-bars" id="heroBars"></div>
+    <a href="#services" class="scroll-cue" aria-label="انزل"><span></span></a>
+  </section>
+
+  <section class="services" id="services">
+    <div class="head">
+      <p class="eyebrow"><b>01</b> الخدمات</p>
+      <h2>شنو أصوّر</h2>
+    </div>
+    <div class="cards" id="cards"></div>
   </section>
 
   <section class="works" id="works">
-    <div class="section-head">
-      <h2>أعمالي</h2>
-      <div class="filters" id="filters">
-        <button class="active" data-filter="all">الكل</button>
-        <button data-filter="tv">برامج ولقاءات</button>
-        <button data-filter="wedding">أعراس</button>
-        <button data-filter="social">سوشيال ميديا</button>
+    <div class="head head-row">
+      <div>
+        <p class="eyebrow"><b>02</b> الأعمال</p>
+        <h2>مختارات من شغلي</h2>
       </div>
+      <div class="filters" id="filters"></div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="gallery" id="grid"></div>
   </section>
 
   <section class="about" id="about">
-    <h2>عني</h2>
-    <p>
-      أنا مصور أحب ألتقط اللحظة الحقيقية: الضوء، التفاصيل، والإحساس اللي يبقى.
-      أصور مناسبات، بورتريه، منتجات، ومحتوى فيديو للسوشيال ميديا.
-    </p>
+    <div class="about-img" id="aboutImg"></div>
+    <div class="about-text">
+      <p class="eyebrow"><b>03</b> عني</p>
+      <h2>اللحظة الحقيقية، بضوء صح</h2>
+      <p>
+        أنا مصور أحب ألتقط اللحظة الحقيقية: الضوء، التفاصيل، والإحساس اللي يبقى.
+        أصور برامج ولقاءات تلفزيونية، أعراس وخطوبات، ومحتوى فيديو للسوشيال ميديا.
+      </p>
+      <div class="stats" id="stats"></div>
+    </div>
   </section>
 
   <section class="contact" id="contact">
-    <h2>للحجز والتواصل</h2>
+    <p class="eyebrow"><b>04</b> للحجز</p>
+    <h2>خلّي لحظتك تترك أثر</h2>
     <a class="phone" href="tel:07817778575" dir="ltr">0781 777 8575</a>
     <div class="contact-actions">
-      <a class="btn" href="https://wa.me/9647817778575" target="_blank" rel="noopener">واتساب</a>
+      <a class="btn" href="https://wa.me/9647817778575" target="_blank" rel="noopener">راسلني واتساب</a>
       <a class="btn btn-ghost" href="tel:07817778575">اتصال</a>
     </div>
   </section>
 
-  <footer>© <span id="year"></span> اودي اثر</footer>
+  <footer>© <span id="year"></span> اودي اثر — جميع الحقوق محفوظة</footer>
 
-  <!-- Lightbox -->
   <div class="lightbox" id="lightbox" aria-hidden="true">
-    <button class="lb-close" id="lbClose" aria-label="إغلاق">×</button>
-    <button class="lb-nav lb-prev" id="lbPrev" aria-label="السابق">›</button>
+    <div class="lb-top">
+      <span class="lb-count" id="lbCount"></span>
+      <span class="lb-caption" id="lbCaption"></span>
+      <button class="lb-close" id="lbClose" aria-label="إغلاق">✕</button>
+    </div>
+    <button class="lb-nav lb-prev" id="lbPrev" aria-label="السابق">→</button>
     <div class="lb-stage" id="lbStage"></div>
-    <button class="lb-nav lb-next" id="lbNext" aria-label="التالي">‹</button>
-    <p class="lb-caption" id="lbCaption"></p>
+    <button class="lb-nav lb-next" id="lbNext" aria-label="التالي">←</button>
   </div>
 
   <a class="wa-float" href="https://wa.me/9647817778575" target="_blank" rel="noopener" aria-label="واتساب">
