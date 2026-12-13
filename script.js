@@ -77,6 +77,7 @@
       [].forEach.call(grid.children, function (el) { el.classList.toggle("hidden", !match(list[+el.dataset.index])); });
       grid.classList.remove("fade");
     }, 280);
+    crRefilter();
   }
   filters.firstChild.classList.add("active");
 
@@ -122,6 +123,141 @@
     entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
   }, { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+
+  // ---------- Carousel ----------
+  var crSec = $("works"), carousel = $("carousel"), track = $("crTrack"), thumbs = $("crThumbs");
+  var crSlides = [], crThumbEls = [], crList = [], crPos = 0, crTimer = null, crAuto = true;
+  var AUTO_MS = 5000;
+
+  list.forEach(function (w, i) {
+    var s = document.createElement("div");
+    s.className = "cr-slide";
+    s.innerHTML = '<div class="cr-bg"></div><img alt="' + (w.title || "") + '" draggable="false" />';
+    s.addEventListener("click", function () {
+      var p = crList.indexOf(i);
+      if (p === crPos) openLB(i); else crGo(p, true);
+    });
+    track.appendChild(s); crSlides.push(s);
+
+    var t = document.createElement("button");
+    t.className = "cr-thumb";
+    t.setAttribute("aria-label", w.title || "");
+    t.addEventListener("click", function () { crGo(crList.indexOf(i), true); });
+    thumbs.appendChild(t); crThumbEls.push(t);
+  });
+
+  function crLoad(i) {
+    var s = crSlides[i], w = list[i];
+    if (s.dataset.loaded) return;
+    s.dataset.loaded = 1;
+    s.querySelector("img").src = w.src;
+    s.querySelector(".cr-bg").style.backgroundImage = "url('" + w.src + "')";
+  }
+  function crStep() {
+    var wd = carousel.clientWidth;
+    return wd < 700 ? wd * 0.66 : Math.min(wd * 0.42, 640);
+  }
+  function crLayout() {
+    var step = crStep();
+    crSlides.forEach(function (s, i) {
+      var p = crList.indexOf(i);
+      if (p < 0) { s.style.display = "none"; return; }
+      s.style.display = "";
+      var n = crList.length, d = p - crPos;
+      if (d > n / 2) d -= n; if (d < -n / 2) d += n;          // أقصر طريق (دائري)
+      var ad = Math.abs(d);
+      if (ad <= 3) crLoad(i);
+      var x = -d * step, sc = ad === 0 ? 1 : ad === 1 ? 0.8 : 0.64;
+      s.style.transform = "translate(-50%, -50%) translateX(" + x + "px) scale(" + sc + ")";
+      s.style.opacity = ad > 2 ? 0 : ad === 2 ? 0.35 : ad === 1 ? 0.7 : 1;
+      s.style.zIndex = 10 - ad;
+      s.style.pointerEvents = ad > 2 ? "none" : "";
+      s.classList.toggle("active", ad === 0);
+    });
+    crThumbEls.forEach(function (t, i) {
+      var p = crList.indexOf(i);
+      t.style.display = p < 0 ? "none" : "";
+      t.classList.toggle("active", p === crPos);
+    });
+    var cur = crList[crPos], w = list[cur];
+    if (w) {
+      $("crTitle").textContent = w.title || "";
+      $("crCat").textContent = (CATS[w.cat] || {}).name || "";
+      $("crCount").textContent = String(crPos + 1).padStart(2, "0") + " / " + String(crList.length).padStart(2, "0");
+      var at = crThumbEls[cur];
+      if (at && !at.style.backgroundImage) at.style.backgroundImage = "url('" + w.src + "')";
+      if (at) {
+        var ar = at.getBoundingClientRect(), tr = thumbs.getBoundingClientRect();
+        thumbs.scrollBy({ left: (ar.left + ar.width / 2) - (tr.left + tr.width / 2), behavior: "smooth" });
+      }
+    }
+  }
+  function crGo(p, user) {
+    if (!crList.length) return;
+    crPos = (p + crList.length) % crList.length;
+    if (user) crAuto = false;
+    crLayout(); crKick();
+  }
+  function crKick() {
+    clearTimeout(crTimer);
+    var bar = $("crBar");
+    bar.style.transition = "none"; bar.style.transform = "scaleX(0)";
+    if (!crAuto) { bar.parentNode.style.visibility = "hidden"; return; }
+    void bar.offsetWidth;
+    bar.style.transition = "transform " + AUTO_MS + "ms linear"; bar.style.transform = "scaleX(1)";
+    crTimer = setTimeout(function () { crGo(crPos + 1); }, AUTO_MS);
+  }
+  function crRefilter() {
+    crList = list.map(function (_, i) { return i; }).filter(function (i) { return match(list[i]); });
+    crPos = 0;
+    carousel.classList.add("switch");
+    setTimeout(function () { carousel.classList.remove("switch"); }, 400);
+    crLayout(); crKick();
+  }
+  // الصور المصغرة تنحمل لما توصلها
+  var thumbIO = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var i = crThumbEls.indexOf(e.target);
+      e.target.style.backgroundImage = "url('" + list[i].src + "')";
+      thumbIO.unobserve(e.target);
+    });
+  }, { root: thumbs, rootMargin: "0px 300px" });
+  crThumbEls.forEach(function (t) { thumbIO.observe(t); });
+
+  $("crNext").onclick = function () { crGo(crPos + 1, true); };
+  $("crPrev").onclick = function () { crGo(crPos - 1, true); };
+  carousel.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") crGo(crPos + 1, true);
+    if (e.key === "ArrowRight") crGo(crPos - 1, true);
+  });
+  // سحب بالماوس أو الإصبع
+  var dragX = null, dragY = null, moved = false;
+  carousel.addEventListener("pointerdown", function (e) { dragX = e.clientX; dragY = e.clientY; moved = false; });
+  window.addEventListener("pointerup", function (e) {
+    if (dragX === null) return;
+    var dx = e.clientX - dragX, dy = e.clientY - dragY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { moved = true; crGo(crPos + (dx > 0 ? 1 : -1), true); }
+    dragX = null;
+  });
+  carousel.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); moved = false; } }, true);
+  carousel.addEventListener("mouseenter", function () { if (crAuto) clearTimeout(crTimer); });
+  carousel.addEventListener("mouseleave", function () { if (crAuto) crKick(); });
+  window.addEventListener("resize", crLayout);
+  // يبدي التشغيل التلقائي بس لما توصل للقسم
+  new IntersectionObserver(function (es) {
+    if (es[0].isIntersecting && crAuto) crKick(); else clearTimeout(crTimer);
+  }, { threshold: 0.4 }).observe(carousel);
+  crList = list.map(function (_, i) { return i; });
+  crLayout();
+
+  // عرض كشبكة / كاروسيل
+  $("viewToggle").onclick = function () {
+    var g = crSec.classList.toggle("grid-view");
+    this.textContent = g ? "رجوع لعرض الكاروسيل" : "عرض كل الأعمال كشبكة";
+    if (g) { crAuto = false; clearTimeout(crTimer); grid.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else carousel.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   // ---------- Lightbox ----------
   var lb = $("lightbox"), stage = $("lbStage"), idx = 0;
