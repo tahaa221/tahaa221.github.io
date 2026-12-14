@@ -12,7 +12,12 @@
 
   // ---------- Nav ----------
   var nav = $("nav");
-  function onScroll() { nav.classList.toggle("solid", window.scrollY > 40); }
+  var bar = $("scrollBar");
+  function onScroll() {
+    nav.classList.toggle("solid", window.scrollY > 40);
+    var max = document.documentElement.scrollHeight - innerHeight;
+    if (bar) bar.style.transform = "scaleX(" + (max > 0 ? scrollY / max : 0) + ")";
+  }
   window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   // ---------- Hero slideshow ----------
@@ -94,7 +99,7 @@
       '<figcaption class="cap"><small>' + label + "</small><b>" + (w.title || "") + "</b></figcaption>";
     var media = el.querySelector("img, video");
     function sized(wd, ht) {
-      if (wd && ht) el.style.setProperty("--r", (wd / ht).toFixed(3));
+      if (wd && ht) { el.style.setProperty("--r", (wd / ht).toFixed(3)); el.classList.toggle("reel", wd / ht < 0.7); }
       el.classList.add("ok");
     }
     if (w.type === "video") {
@@ -124,6 +129,12 @@
   }, { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
 
+  // ضربات النيون ترسم نفسها لمن تبين
+  var sio = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("drawn"); sio.unobserve(e.target); } });
+  }, { threshold: 0.3 });
+  document.querySelectorAll(".stroke").forEach(function (el) { sio.observe(el); });
+
   // ---------- Carousel ----------
   var crSec = $("works"), carousel = $("carousel"), track = $("crTrack"), thumbs = $("crThumbs");
   var crSlides = [], crThumbEls = [], crList = [], crPos = 0, crTimer = null, crAuto = true;
@@ -132,7 +143,8 @@
   list.forEach(function (w, i) {
     var s = document.createElement("div");
     s.className = "cr-slide";
-    s.innerHTML = '<div class="cr-bg"></div><img alt="' + (w.title || "") + '" draggable="false" />';
+    s.innerHTML = '<img alt="' + (w.title || "") + '" draggable="false" /><span class="reel-tag">REELS</span>';
+    s.dataset.r = 1.5;
     s.addEventListener("click", function () {
       var p = crList.indexOf(i);
       if (p === crPos) openLB(i); else crGo(p, true);
@@ -150,26 +162,54 @@
     var s = crSlides[i], w = list[i];
     if (s.dataset.loaded) return;
     s.dataset.loaded = 1;
-    s.querySelector("img").src = w.src;
-    s.querySelector(".cr-bg").style.backgroundImage = "url('" + w.src + "')";
+    var img = s.querySelector("img");
+    img.onload = function () {
+      s.dataset.r = img.naturalWidth / img.naturalHeight;
+      s.classList.toggle("reel", s.dataset.r < 0.7);
+      s.classList.add("ok");
+      crLayout();
+    };
+    img.src = w.src;
   }
-  function crStep() {
-    var wd = carousel.clientWidth;
-    return wd < 700 ? wd * 0.66 : Math.min(wd * 0.42, 640);
+  // كل سلايد ياخذ قياس صورته بالضبط — بدون قص وبدون فراغات
+  function crSize(s) {
+    var W = carousel.clientWidth, H = carousel.clientHeight, r = +s.dataset.r;
+    var maxW = W * (W < 700 ? 0.82 : 0.62), h = H, w = h * r;
+    if (w > maxW) { w = maxW; h = w / r; }
+    s.style.width = w + "px"; s.style.height = h + "px";
+    return w;
   }
   function crLayout() {
-    var step = crStep();
+    var n = crList.length, gap = carousel.clientWidth < 700 ? 14 : 28;
+    var SC = [1, 0.82, 0.68, 0.56];
+    var byD = {};
     crSlides.forEach(function (s, i) {
       var p = crList.indexOf(i);
       if (p < 0) { s.style.display = "none"; return; }
       s.style.display = "";
-      var n = crList.length, d = p - crPos;
+      var d = p - crPos;
       if (d > n / 2) d -= n; if (d < -n / 2) d += n;          // أقصر طريق (دائري)
-      var ad = Math.abs(d);
-      if (ad <= 3) crLoad(i);
-      var x = -d * step, sc = ad === 0 ? 1 : ad === 1 ? 0.8 : 0.64;
-      s.style.transform = "translate(-50%, -50%) translateX(" + x + "px) scale(" + sc + ")";
-      s.style.opacity = ad > 2 ? 0 : ad === 2 ? 0.35 : ad === 1 ? 0.7 : 1;
+      if (Math.abs(d) <= 3) crLoad(i);
+      byD[d] = { s: s, w: crSize(s) };
+      s._d = d;
+    });
+    // نرصف الصور جنب بعض حسب عرض كل وحدة
+    var off = {}; off[0] = 0;
+    [1, -1].forEach(function (dir) {
+      var edge = byD[0] ? byD[0].w / 2 : 0;
+      for (var k = 1; k <= 3; k++) {
+        var it = byD[k * dir]; if (!it) break;
+        var ww = it.w * SC[k];
+        off[k * dir] = dir * (edge + gap + ww / 2);
+        edge += gap + ww;
+      }
+    });
+    crSlides.forEach(function (s) {
+      if (s.style.display === "none") return;
+      var d = s._d, ad = Math.abs(d);
+      var x = ad <= 3 ? -off[d] : (d > 0 ? -1 : 1) * carousel.clientWidth;
+      s.style.transform = "translate(-50%, -50%) translateX(" + x + "px) scale(" + (SC[ad] || 0.5) + ")";
+      s.style.opacity = ad > 2 ? 0 : ad === 2 ? 0.3 : ad === 1 ? 0.6 : 1;
       s.style.zIndex = 10 - ad;
       s.style.pointerEvents = ad > 2 ? "none" : "";
       s.classList.toggle("active", ad === 0);
@@ -269,7 +309,7 @@
     var w = list[i], v = visible();
     stage.innerHTML = w.type === "video"
       ? '<video src="' + w.src + '" controls autoplay playsinline></video>'
-      : '<img src="' + w.src + '" alt="" />';
+      : '<img src="' + w.src + '" alt="" onload="this.classList.toggle(\'reel\', this.naturalWidth / this.naturalHeight < 0.7)" />';
     $("lbCount").textContent = (v.indexOf(i) + 1) + " / " + v.length;
     $("lbCaption").innerHTML = "<small>" + ((CATS[w.cat] || {}).name || "") + "</small>" + (w.title || "");
     lb.classList.add("open"); lb.setAttribute("aria-hidden", "false");
